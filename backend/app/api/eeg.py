@@ -1,7 +1,14 @@
-from fastapi import APIRouter
-from ..services.eeg_processor import generate_mock_eeg, compute_band_power, compute_spectrogram, compute_brain_state, compute_correlation, SAMPLE_RATE
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+from ..services.eeg_processor import generate_mock_eeg, compute_band_power, compute_spectrogram, compute_brain_state, compute_correlation, SAMPLE_RATE, create_share_snapshot, get_share_snapshot
 
 router = APIRouter(prefix="/eeg", tags=["eeg"])
+
+class SharePayload(BaseModel):
+    channel: str
+    brainState: dict
+    bands: dict | None = None
+    summary: str | None = None
 
 @router.get("/stream")
 async def stream_eeg(duration: float = 5.0):
@@ -53,3 +60,21 @@ async def full_sample(channel: str, duration: float = 3.0):
         'brainState': compute_brain_state(channel_data, SAMPLE_RATE),
         'correlation': compute_correlation(channel, data['data'], SAMPLE_RATE)
     }
+
+@router.post("/share")
+async def create_share(payload: SharePayload):
+    snapshot = {
+        'channel': payload.channel,
+        'brainState': payload.brainState,
+        'bands': payload.bands,
+        'summary': payload.summary,
+    }
+    share_id = create_share_snapshot(snapshot)
+    return {'shareId': share_id}
+
+@router.get("/share/{share_id}")
+async def get_share(share_id: str):
+    snapshot = get_share_snapshot(share_id)
+    if not snapshot:
+        raise HTTPException(status_code=404, detail="Share not found")
+    return snapshot

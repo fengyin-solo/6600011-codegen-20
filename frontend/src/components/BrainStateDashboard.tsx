@@ -1,5 +1,6 @@
 import React from 'react';
 import { useEEGStore } from '../store/eeg';
+import { ShareSummary } from './ShareSummary';
 
 const CHANNEL_NAMES: Record<string, string> = {
   Fp1: '左前额', Fp2: '右前额', F3: '左额', F4: '右额',
@@ -131,6 +132,8 @@ export const BrainStateDashboard: React.FC = () => {
       <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #eee', fontSize: '11px', color: '#999', textAlign: 'right' }}>
         最后更新: {new Date(brainState.timestamp).toLocaleTimeString()}
       </div>
+
+      <ShareSummary />
 
       <style>{`
         @keyframes pulse {

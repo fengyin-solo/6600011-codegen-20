@@ -42,3 +42,12 @@ export interface PlaybackState {
   currentTime: number;
   currentFrame: RecordingFrame | null;
 }
+
+export interface SharedSnapshot {
+  shareId: string;
+  channel: string;
+  brainState: BrainState;
+  bands: BandPower | null;
+  summary: string | null;
+  createdAt: string;
+}

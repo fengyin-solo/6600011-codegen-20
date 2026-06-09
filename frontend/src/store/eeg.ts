@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { EEGData, BandPower, BrainState, CorrelationData, Recording, RecordingFrame, PlaybackState } from '../types';
+import { EEGData, BandPower, BrainState, CorrelationData, Recording, RecordingFrame, PlaybackState, SharedSnapshot } from '../types';
+import axios from 'axios';
 
 const STORAGE_KEY = 'eeg_recordings';
 
@@ -47,6 +48,13 @@ interface EEGState {
   setPlaybackTime: (time: number) => void;
   togglePlayback: () => void;
   setPlaybackPlaying: (playing: boolean) => void;
+  sharedSnapshot: SharedSnapshot | null;
+  sharedLoading: boolean;
+  shareLink: string | null;
+  shareCreating: boolean;
+  createShare: (summary?: string) => Promise<string | null>;
+  fetchSharedSnapshot: (shareId: string) => Promise<void>;
+  clearShareLink: () => void;
 }
 
 export const useEEGStore = create<EEGState>((set, get) => ({
@@ -193,4 +201,38 @@ export const useEEGStore = create<EEGState>((set, get) => ({
       },
     });
   },
+  sharedSnapshot: null,
+  sharedLoading: false,
+  shareLink: null,
+  shareCreating: false,
+  createShare: async (summary?: string) => {
+    const { brainState, bandPower, selectedChannel } = get();
+    if (!brainState) return null;
+    set({ shareCreating: true });
+    try {
+      const res = await axios.post('/api/eeg/share', {
+        channel: selectedChannel,
+        brainState,
+        bands: bandPower,
+        summary: summary || null,
+      });
+      const shareId = res.data.shareId;
+      const link = `${window.location.origin}${window.location.pathname}?share=${shareId}`;
+      set({ shareLink: link, shareCreating: false });
+      return link;
+    } catch {
+      set({ shareCreating: false });
+      return null;
+    }
+  },
+  fetchSharedSnapshot: async (shareId: string) => {
+    set({ sharedLoading: true });
+    try {
+      const res = await axios.get(`/api/eeg/share/${shareId}`);
+      set({ sharedSnapshot: res.data as SharedSnapshot, sharedLoading: false });
+    } catch {
+      set({ sharedSnapshot: null, sharedLoading: false });
+    }
+  },
+  clearShareLink: () => set({ shareLink: null }),
 }));

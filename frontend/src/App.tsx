@@ -5,8 +5,14 @@ import { ChannelSelector } from './components/ChannelSelector';
 import { BrainStateDashboard } from './components/BrainStateDashboard';
 import { CorrelationChart } from './components/CorrelationChart';
 import { RecordingPanel } from './components/RecordingPanel';
+import { SharedSummaryView } from './components/SharedSummaryView';
 
-const App: React.FC = () => (
+const isShareMode = () => {
+  const params = new URLSearchParams(window.location.search);
+  return params.has('share');
+};
+
+const MainApp: React.FC = () => (
   <div style={{ display: 'flex', height: '100vh', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
     <nav style={{ width: '220px', background: '#0d1b2a', color: '#fff', padding: '20px 0', boxShadow: '2px 0 8px rgba(0,0,0,0.1)' }}>
       <div style={{ padding: '0 16px', marginBottom: '8px' }}>
@@ -30,4 +36,12 @@ const App: React.FC = () => (
     </main>
   </div>
 );
+
+const App: React.FC = () => {
+  if (isShareMode()) {
+    return <SharedSummaryView />;
+  }
+  return <MainApp />;
+};
+
 export default App;

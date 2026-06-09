@@ -1,5 +1,19 @@
 import numpy as np
 from scipy import signal
+import uuid
+from datetime import datetime
+
+SHARE_STORE: dict[str, dict] = {}
+
+def create_share_snapshot(data: dict) -> str:
+    share_id = uuid.uuid4().hex[:12]
+    data['shareId'] = share_id
+    data['createdAt'] = datetime.utcnow().isoformat()
+    SHARE_STORE[share_id] = data
+    return share_id
+
+def get_share_snapshot(share_id: str) -> dict | None:
+    return SHARE_STORE.get(share_id)
 
 CHANNELS = ['Fp1','Fp2','F3','F4','C3','C4','P3','P4','O1','O2']
 SAMPLE_RATE = 256
